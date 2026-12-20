@@ -1,0 +1,2 @@
+Model,Accuracy (%),Macro F1 (%),Phishing Recall (%)
+Gradient Boosting,84.54,79.0,38.29

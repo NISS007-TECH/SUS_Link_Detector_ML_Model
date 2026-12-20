@@ -1,0 +1,1545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SUS Link Detector | URL Threat Inspector</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-muted: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #0f766e;
+      --accent-hover: #115e59;
+      --accent-soft: #f0fdfa;
+      --accent-border: #99f6e4;
+
+      --low-bg: #ecfdf5;
+      --low-text: #065f46;
+      --low-border: #a7f3d0;
+      --low-bar: #10b981;
+
+      --med-bg: #fffbeb;
+      --med-text: #92400e;
+      --med-border: #fde68a;
+      --med-bar: #f59e0b;
+
+      --high-bg: #fef2f2;
+      --high-text: #991b1b;
+      --high-border: #fecaca;
+      --high-bar: #ef4444;
+
+      --radius: 10px;
+      --radius-sm: 6px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, input, textarea {
+      font-family: inherit;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible,
+    a:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Header */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 64px;
+      flex-wrap: wrap;
+      padding: 10px 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      margin: 0;
+    }
+
+    .brand-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    .model-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--low-bar);
+      flex-shrink: 0;
+    }
+
+    /* Navigation Tabs */
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      margin: 24px 0 20px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0;
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      appearance: none;
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid transparent;
+      padding: 10px 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      min-height: 44px;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+    }
+
+    .tab-btn[aria-selected="true"] {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    .tab-panel[hidden] {
+      display: none;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-sm);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+
+    .card-desc {
+      margin: 4px 0 0;
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+    }
+
+    /* Form Controls */
+    .input-label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .url-form-row {
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    .url-input-wrap {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+    }
+
+    .url-input {
+      width: 100%;
+      min-height: 46px;
+      padding: 10px 40px 10px 14px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-size: 0.95rem;
+      font-family: var(--font-mono);
+      color: var(--text);
+      background: var(--surface);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .url-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
+      outline: none;
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: 8px;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .clear-btn:hover {
+      color: var(--text);
+      background: var(--surface-muted);
+    }
+
+    .btn {
+      min-height: 44px;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid transparent;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--accent-hover);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-muted);
+    }
+
+    .btn-sm {
+      min-height: 34px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+    }
+
+    /* Sample Presets */
+    .presets-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+
+    .presets-label {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .preset-chip {
+      background: var(--surface-muted);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      min-height: 34px;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .preset-chip:hover {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    /* Alerts */
+    .alert {
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      border: 1px solid;
+      margin-top: 16px;
+      font-size: 0.9rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .alert-error {
+      background: var(--high-bg);
+      border-color: var(--high-border);
+      color: var(--high-text);
+    }
+
+    /* Verdict Banner */
+    .verdict-banner {
+      border-radius: var(--radius);
+      border: 1px solid;
+      padding: 20px 24px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .verdict-banner.risk-low {
+      background: var(--low-bg);
+      border-color: var(--low-border);
+      color: var(--low-text);
+    }
+
+    .verdict-banner.risk-medium {
+      background: var(--med-bg);
+      border-color: var(--med-border);
+      color: var(--med-text);
+    }
+
+    .verdict-banner.risk-high {
+      background: var(--high-bg);
+      border-color: var(--high-border);
+      color: var(--high-text);
+    }
+
+    .verdict-main {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      flex: 1;
+      min-width: 260px;
+    }
+
+    .verdict-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .verdict-eyebrow {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      opacity: 0.85;
+    }
+
+    .verdict-title {
+      margin: 2px 0 6px;
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .verdict-rec {
+      margin: 0;
+      font-size: 0.92rem;
+      opacity: 0.95;
+    }
+
+    .verdict-metrics {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-radius: var(--radius-sm);
+      padding: 12px 16px;
+    }
+
+    .metric-box-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      opacity: 0.75;
+    }
+
+    .metric-box-value {
+      font-size: 1.25rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+    }
+
+    /* Two-column Result Grid */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      margin-bottom: 20px;
+    }
+
+    /* Probability Bars */
+    .prob-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .prob-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.88rem;
+      margin-bottom: 6px;
+    }
+
+    .prob-label {
+      font-weight: 600;
+      text-transform: capitalize;
+    }
+
+    .prob-pct {
+      font-family: var(--font-mono);
+      font-weight: 700;
+    }
+
+    .prob-track {
+      height: 10px;
+      background: var(--surface-muted);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .prob-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .prob-fill.benign { background: var(--low-bar); }
+    .prob-fill.phishing { background: var(--high-bar); }
+    .prob-fill.malware { background: #dc2626; }
+    .prob-fill.defacement { background: var(--med-bar); }
+
+    /* Key-Value List */
+    .kv-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--surface-muted);
+      font-size: 0.88rem;
+    }
+
+    .kv-row:last-child {
+      border-bottom: none;
+      padding-bottom: 0;
+    }
+
+    .kv-key {
+      color: var(--text-secondary);
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    .kv-val {
+      font-family: var(--font-mono);
+      color: var(--text);
+      text-align: right;
+      word-break: break-all;
+    }
+
+    /* Security Signals */
+    .signals-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .signal-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-muted);
+      font-size: 0.85rem;
+    }
+
+    .signal-item.signal-ok {
+      background: var(--low-bg);
+      border-color: var(--low-border);
+      color: var(--low-text);
+    }
+
+    .signal-item.signal-warn {
+      background: var(--high-bg);
+      border-color: var(--high-border);
+      color: var(--high-text);
+    }
+
+    .signal-item.signal-caution {
+      background: var(--med-bg);
+      border-color: var(--med-border);
+      color: var(--med-text);
+    }
+
+    /* Collapsible Features */
+    details.features-details {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      margin-bottom: 20px;
+    }
+
+    details.features-details summary {
+      padding: 16px 24px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    details.features-details summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 10px;
+      padding: 0 24px 20px;
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+    }
+
+    .feature-cell {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+    }
+
+    .feature-name {
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+    }
+
+    .feature-val {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    /* Batch Scanner */
+    .batch-textarea {
+      width: 100%;
+      min-height: 150px;
+      padding: 12px 14px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      resize: vertical;
+      color: var(--text);
+    }
+
+    .batch-actions {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+    }
+
+    .kpi-label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .kpi-num {
+      font-size: 1.35rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+      margin-top: 2px;
+    }
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      background: var(--surface);
+    }
+
+    th, td {
+      text-align: left;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    th {
+      background: var(--surface-muted);
+      font-weight: 700;
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border: 1px solid;
+      white-space: nowrap;
+    }
+
+    .badge-low {
+      background: var(--low-bg);
+      color: var(--low-text);
+      border-color: var(--low-border);
+    }
+
+    .badge-medium {
+      background: var(--med-bg);
+      color: var(--med-text);
+      border-color: var(--med-border);
+    }
+
+    .badge-high {
+      background: var(--high-bg);
+      color: var(--high-text);
+      border-color: var(--high-border);
+    }
+
+    /* History */
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--bg);
+      cursor: pointer;
+      width: 100%;
+      text-align: left;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .history-item:hover {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+    }
+
+    .history-url {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      color: var(--text);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+
+    /* Limitations */
+    .limitations-list {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      color: var(--text-secondary);
+      font-size: 0.86rem;
+    }
+
+    .limitations-list li {
+      margin-bottom: 4px;
+    }
+
+    .footer {
+      padding: 24px 0 36px;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      text-align: center;
+    }
+
+    @media (max-width: 768px) {
+      .url-form-row {
+        flex-direction: column;
+      }
+      .grid-2 {
+        grid-template-columns: 1fr;
+      }
+      .kpi-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .verdict-metrics {
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <path d="m9 12 2 2 4-4"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">SUS Link Detector</h1>
+          <p class="brand-subtitle">Suspicious URL &amp; Phishing Threat Inspector</p>
+        </div>
+      </div>
+
+      <div class="model-pill" id="model-status-pill" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="model-pill-text">Loading model...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="nav-tabs" role="tablist" aria-label="Analysis modes">
+      <button class="tab-btn" role="tab" id="tab-single" aria-selected="true" aria-controls="panel-single" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        Single URL Inspector
+      </button>
+      <button class="tab-btn" role="tab" id="tab-batch" aria-selected="false" aria-controls="panel-batch" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+          <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
+          <path d="M9 14h6"></path>
+          <path d="M9 10h6"></path>
+        </svg>
+        Batch URL Scanner
+      </button>
+      <button class="tab-btn" role="tab" id="tab-model" aria-selected="false" aria-controls="panel-model" type="button">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"></circle>
+          <path d="M12 16v-4"></path>
+          <path d="M12 8h.01"></path>
+        </svg>
+        Model &amp; Methodology
+      </button>
+    </nav>
+
+    <!-- Single URL Panel -->
+    <section id="panel-single" class="tab-panel" role="tabpanel" aria-labelledby="tab-single">
+      <div class="card">
+        <form id="single-form" novalidate>
+          <label class="input-label" for="url-input">Enter a URL to inspect</label>
+          <div class="url-form-row">
+            <div class="url-input-wrap">
+              <input
+                id="url-input"
+                class="url-input"
+                type="text"
+                placeholder="https://example.com/login or paypal-verify.xyz"
+                autocomplete="off"
+                spellcheck="false"
+                required
+              />
+              <button type="button" id="clear-url-btn" class="clear-btn" aria-label="Clear URL input" title="Clear input">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 6 6 18"></path>
+                  <path d="m6 6 12 12"></path>
+                </svg>
+              </button>
+            </div>
+            <button type="submit" id="analyze-btn" class="btn btn-primary">
+              Analyze URL
+            </button>
+          </div>
+
+          <div class="presets-row">
+            <span class="presets-label">Try samples:</span>
+            <button type="button" class="preset-chip" data-url="https://www.google.com">Verified Domain (google.com)</button>
+            <button type="button" class="preset-chip" data-url="http://paypal-verify.sec-update.xyz/login">Brand Spoof (paypal-verify.xyz)</button>
+            <button type="button" class="preset-chip" data-url="http://192.168.1.45:8080/update/payload.exe">Raw IP + Executable</button>
+            <button type="button" class="preset-chip" data-url="https://bit.ly/3x9kSample">URL Shortener</button>
+          </div>
+        </form>
+
+        <div id="single-error" class="alert alert-error" role="alert" hidden></div>
+      </div>
+
+      <div id="single-result-area" aria-live="polite" hidden>
+        <!-- Verdict Banner -->
+        <div id="verdict-banner" class="verdict-banner risk-low">
+          <div class="verdict-main">
+            <div class="verdict-icon" id="verdict-icon" aria-hidden="true"></div>
+            <div>
+              <div class="verdict-eyebrow" id="verdict-eyebrow">Risk Assessment</div>
+              <h2 class="verdict-title" id="verdict-title">BENIGN</h2>
+              <p class="verdict-rec" id="verdict-rec"></p>
+            </div>
+          </div>
+          <div class="verdict-metrics">
+            <div>
+              <div class="metric-box-label">Risk Level</div>
+              <div class="metric-box-value" id="verdict-risk">LOW</div>
+            </div>
+            <div>
+              <div class="metric-box-label">Confidence</div>
+              <div class="metric-box-value" id="verdict-conf">0.00%</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <!-- Probability Breakdown -->
+          <div class="card" style="margin-bottom: 0;">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Classification Probabilities</h3>
+                <p class="card-desc">Model confidence distribution across all 4 classes</p>
+              </div>
+            </div>
+            <div id="prob-list" class="prob-list"></div>
+          </div>
+
+          <!-- Domain & URL Intelligence -->
+          <div class="card" style="margin-bottom: 0;">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">Domain &amp; URL Intelligence</h3>
+                <p class="card-desc">Canonicalization and registered domain parsing</p>
+              </div>
+            </div>
+            <div class="kv-list" id="domain-kv"></div>
+          </div>
+        </div>
+
+        <!-- Security Signals -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">Security Signals</h3>
+              <p class="card-desc">Deterministic structural and domain heuristics extracted prior to classification</p>
+            </div>
+          </div>
+          <div id="signals-grid" class="signals-grid"></div>
+        </div>
+
+        <!-- Extracted ML Features -->
+        <details class="features-details">
+          <summary>
+            <span>Inspect All 29 Extracted ML Features</span>
+            <span style="font-size: 0.82rem; color: var(--text-muted); font-weight: 500;">Click to expand</span>
+          </summary>
+          <div id="features-grid" class="features-grid"></div>
+        </details>
+
+        <!-- Limitations -->
+        <div class="card">
+          <h3 class="card-title" style="font-size: 0.95rem;">Important Limitations</h3>
+          <ul id="limitations-list" class="limitations-list"></ul>
+        </div>
+      </div>
+
+      <!-- Recent Scans History -->
+      <div class="card" id="history-card" hidden>
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Recent Session Scans</h3>
+            <p class="card-desc">Click any previous URL to view its analysis again</p>
+          </div>
+          <button type="button" id="clear-history-btn" class="btn btn-secondary btn-sm">Clear History</button>
+        </div>
+        <div id="history-list" class="history-list"></div>
+      </div>
+    </section>
+
+    <!-- Batch Scanner Panel -->
+    <section id="panel-batch" class="tab-panel" role="tabpanel" aria-labelledby="tab-batch" hidden>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Batch URL Scanner</h2>
+            <p class="card-desc">Paste up to 50 URLs (one per line) to classify them in a single pass.</p>
+          </div>
+          <button type="button" id="load-sample-batch-btn" class="btn btn-secondary btn-sm">Load Sample Batch</button>
+        </div>
+
+        <label class="input-label" for="batch-input">URLs to scan (one per line)</label>
+        <textarea
+          id="batch-input"
+          class="batch-textarea"
+          placeholder="https://www.google.com&#10;http://paypal-verify.sec-update.xyz/login&#10;http://192.168.1.45/admin.exe"
+          spellcheck="false"
+        ></textarea>
+
+        <div class="batch-actions">
+          <span style="font-size: 0.82rem; color: var(--text-muted);" id="batch-count-label">0 URLs entered (max 50)</span>
+          <div style="display: flex; gap: 10px;">
+            <button type="button" id="export-csv-btn" class="btn btn-secondary" hidden>Export CSV</button>
+            <button type="button" id="run-batch-btn" class="btn btn-primary">Scan Batch</button>
+          </div>
+        </div>
+
+        <div id="batch-error" class="alert alert-error" role="alert" hidden></div>
+      </div>
+
+      <div id="batch-results-area" aria-live="polite" hidden>
+        <div class="kpi-strip" id="batch-kpis"></div>
+
+        <div class="card" style="padding: 16px;">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>URL</th>
+                  <th>Verdict</th>
+                  <th>Risk</th>
+                  <th>Confidence</th>
+                  <th>Registered Domain</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="batch-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Model & Methodology Panel -->
+    <section id="panel-model" class="tab-panel" role="tabpanel" aria-labelledby="tab-model" hidden>
+      <div class="card">
+        <h2 class="card-title">Model Architecture &amp; Pipeline</h2>
+        <p class="card-desc" style="margin-bottom: 16px;">
+          SUS Link Detector classifies URLs using a supervised scikit-learn classifier trained on 29 structural, lexical, and domain-intelligence features without fetching external page content.
+        </p>
+
+        <div class="kv-list" id="model-info-kv"></div>
+      </div>
+
+      <div class="card" id="comparison-card" hidden>
+        <h3 class="card-title" style="margin-bottom: 12px;">Recorded Evaluation Metrics</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr id="comparison-thead"></tr>
+            </thead>
+            <tbody id="comparison-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="container footer">
+    SUS Link Detector. Machine learning predictions are advisory and do not replace independent security verification.
+  </footer>
+
+  <script>
+    (function () {
+      const tabs = [
+        { btn: document.getElementById("tab-single"), panel: document.getElementById("panel-single") },
+        { btn: document.getElementById("tab-batch"), panel: document.getElementById("panel-batch") },
+        { btn: document.getElementById("tab-model"), panel: document.getElementById("panel-model") },
+      ];
+
+      function activateTab(targetBtn) {
+        for (const item of tabs) {
+          const active = item.btn === targetBtn;
+          item.btn.setAttribute("aria-selected", active ? "true" : "false");
+          item.panel.hidden = !active;
+        }
+      }
+
+      for (const item of tabs) {
+        item.btn.addEventListener("click", () => activateTab(item.btn));
+      }
+
+      // Elements
+      const urlInput = document.getElementById("url-input");
+      const clearUrlBtn = document.getElementById("clear-url-btn");
+      const singleForm = document.getElementById("single-form");
+      const analyzeBtn = document.getElementById("analyze-btn");
+      const singleError = document.getElementById("single-error");
+      const singleResultArea = document.getElementById("single-result-area");
+
+      const verdictBanner = document.getElementById("verdict-banner");
+      const verdictIcon = document.getElementById("verdict-icon");
+      const verdictEyebrow = document.getElementById("verdict-eyebrow");
+      const verdictTitle = document.getElementById("verdict-title");
+      const verdictRec = document.getElementById("verdict-rec");
+      const verdictRisk = document.getElementById("verdict-risk");
+      const verdictConf = document.getElementById("verdict-conf");
+
+      const probList = document.getElementById("prob-list");
+      const domainKv = document.getElementById("domain-kv");
+      const signalsGrid = document.getElementById("signals-grid");
+      const featuresGrid = document.getElementById("features-grid");
+      const limitationsList = document.getElementById("limitations-list");
+
+      const historyCard = document.getElementById("history-card");
+      const historyList = document.getElementById("history-list");
+      const clearHistoryBtn = document.getElementById("clear-history-btn");
+
+      const batchInput = document.getElementById("batch-input");
+      const batchCountLabel = document.getElementById("batch-count-label");
+      const runBatchBtn = document.getElementById("run-batch-btn");
+      const loadSampleBatchBtn = document.getElementById("load-sample-batch-btn");
+      const exportCsvBtn = document.getElementById("export-csv-btn");
+      const batchError = document.getElementById("batch-error");
+      const batchResultsArea = document.getElementById("batch-results-area");
+      const batchKpis = document.getElementById("batch-kpis");
+      const batchTbody = document.getElementById("batch-tbody");
+
+      const scanHistory = [];
+      let lastBatchItems = [];
+
+      const ICONS = {
+        low: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>',
+        medium: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>',
+        high: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="m15 9-6 6"></path><path d="m9 9 6 6"></path></svg>',
+        check: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"></path></svg>',
+        alert: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>',
+        neutral: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle></svg>'
+      };
+
+      function escapeHtml(value) {
+        return String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      async function loadModelInfo() {
+        const pillText = document.getElementById("model-pill-text");
+        const modelInfoKv = document.getElementById("model-info-kv");
+        try {
+          const res = await fetch("/api/info");
+          if (!res.ok) throw new Error("Failed to load model metadata");
+          const data = await res.json();
+          pillText.textContent = data.modelFile;
+
+          modelInfoKv.innerHTML = [
+            { k: "Active Model File", v: data.modelFile },
+            { k: "Target Classes", v: data.classes.join(", ") },
+            { k: "Extracted Features", v: String(data.featureCount) },
+            { k: "Inference Mode", v: "Local Python (scikit-learn + pandas)" },
+          ].map(row => `
+            <div class="kv-row">
+              <span class="kv-key">${escapeHtml(row.k)}</span>
+              <span class="kv-val">${escapeHtml(row.v)}</span>
+            </div>
+          `).join("");
+
+          if (Array.isArray(data.comparison) && data.comparison.length > 0) {
+            const cols = Object.keys(data.comparison[0]);
+            document.getElementById("comparison-thead").innerHTML = cols
+              .map(c => `<th>${escapeHtml(c)}</th>`)
+              .join("");
+            document.getElementById("comparison-tbody").innerHTML = data.comparison
+              .map(row => `<tr>${cols.map(c => `<td>${escapeHtml(row[c] ?? "")}</td>`).join("")}</tr>`)
+              .join("");
+            document.getElementById("comparison-card").hidden = false;
+          }
+        } catch (err) {
+          pillText.textContent = "Model info unavailable";
+        }
+      }
+
+      function renderSingleResult(data) {
+        singleError.hidden = true;
+        singleResultArea.hidden = false;
+
+        const riskClass = "risk-" + data.riskLevel.toLowerCase();
+        verdictBanner.className = "verdict-banner " + riskClass;
+        verdictIcon.innerHTML = ICONS[data.riskLevel.toLowerCase()] || ICONS.medium;
+        verdictEyebrow.textContent = "Model Prediction: " + data.modelPrediction.toUpperCase();
+        verdictTitle.textContent = data.verdict;
+        verdictRec.textContent = data.recommendation;
+        verdictRisk.textContent = data.riskLevel;
+        verdictConf.textContent = data.confidence.toFixed(2) + "%";
+
+        probList.innerHTML = data.probabilities.map(item => `
+          <div>
+            <div class="prob-item-head">
+              <span class="prob-label">${escapeHtml(item.label)}</span>
+              <span class="prob-pct">${item.probability.toFixed(2)}%</span>
+            </div>
+            <div class="prob-track">
+              <div class="prob-fill ${escapeHtml(item.label.toLowerCase())}" style="width: ${Math.max(0, Math.min(100, item.probability))}%"></div>
+            </div>
+          </div>
+        `).join("");
+
+        const domainRows = [
+          { k: "Original URL", v: data.url },
+          { k: "Canonical URL", v: data.canonicalUrl },
+          { k: "Hostname", v: data.host || "(none)" },
+          { k: "Registered Domain", v: data.registeredDomain || "(none)" },
+          { k: "Active ML Model", v: data.modelFile },
+        ];
+        domainKv.innerHTML = domainRows.map(r => `
+          <div class="kv-row">
+            <span class="kv-key">${escapeHtml(r.k)}</span>
+            <span class="kv-val">${escapeHtml(r.v)}</span>
+          </div>
+        `).join("");
+
+        const s = data.signals;
+        const signalItems = [
+          {
+            label: s.isKnownTopDomain ? "Verified Major Domain" : "Unverified / Custom Domain",
+            state: s.isKnownTopDomain ? "signal-ok" : "",
+            icon: s.isKnownTopDomain ? ICONS.check : ICONS.neutral,
+          },
+          {
+            label: s.brandImpersonation ? "Brand Impersonation Detected" : "No Brand Spoofing Flagged",
+            state: s.brandImpersonation ? "signal-warn" : "",
+            icon: s.brandImpersonation ? ICONS.alert : ICONS.check,
+          },
+          {
+            label: s.hasIpAddress ? "Raw IP Address Host" : "Standard Domain Host",
+            state: s.hasIpAddress ? "signal-warn" : "",
+            icon: s.hasIpAddress ? ICONS.alert : ICONS.check,
+          },
+          {
+            label: s.suspiciousTld ? "High-Abuse TLD Extension" : "Standard TLD Extension",
+            state: s.suspiciousTld ? "signal-caution" : "",
+            icon: s.suspiciousTld ? ICONS.alert : ICONS.check,
+          },
+          {
+            label: s.isShortener ? "URL Shortener Domain" : "Direct Destination (Not Shortener)",
+            state: s.isShortener ? "signal-caution" : "",
+            icon: s.isShortener ? ICONS.alert : ICONS.neutral,
+          },
+          {
+            label: s.suspiciousKeywordCount > 0
+              ? `${s.suspiciousKeywordCount} Sensitive Keyword(s) Found`
+              : "No Sensitive Keywords in Path",
+            state: s.suspiciousKeywordCount > 0 ? "signal-caution" : "",
+            icon: s.suspiciousKeywordCount > 0 ? ICONS.alert : ICONS.check,
+          },
+        ];
+
+        signalsGrid.innerHTML = signalItems.map(item => `
+          <div class="signal-item ${item.state}">
+            ${item.icon}
+            <span>${escapeHtml(item.label)}</span>
+          </div>
+        `).join("");
+
+        const featureEntries = Object.entries(data.features || {});
+        featuresGrid.innerHTML = featureEntries.map(([key, val]) => `
+          <div class="feature-cell">
+            <span class="feature-name">${escapeHtml(key)}</span>
+            <span class="feature-val">${escapeHtml(val)}</span>
+          </div>
+        `).join("");
+
+        limitationsList.innerHTML = (data.limitations || [])
+          .map(text => `<li>${escapeHtml(text)}</li>`)
+          .join("");
+      }
+
+      function addToHistory(data) {
+        const existingIdx = scanHistory.findIndex(item => item.url === data.url);
+        if (existingIdx !== -1) {
+          scanHistory.splice(existingIdx, 1);
+        }
+        scanHistory.unshift(data);
+        if (scanHistory.length > 10) {
+          scanHistory.pop();
+        }
+        renderHistory();
+      }
+
+      function renderHistory() {
+        if (scanHistory.length === 0) {
+          historyCard.hidden = true;
+          return;
+        }
+        historyCard.hidden = false;
+        historyList.innerHTML = scanHistory.map((item, idx) => `
+          <button type="button" class="history-item" data-history-idx="${idx}">
+            <span class="history-url">${escapeHtml(item.url)}</span>
+            <span class="badge badge-${escapeHtml(item.riskLevel.toLowerCase())}">
+              ${escapeHtml(item.verdict)} (${item.confidence.toFixed(1)}%)
+            </span>
+          </button>
+        `).join("");
+
+        for (const btn of historyList.querySelectorAll("[data-history-idx]")) {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.getAttribute("data-history-idx"));
+            const selected = scanHistory[idx];
+            if (selected) {
+              urlInput.value = selected.url;
+              renderSingleResult(selected);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }
+          });
+        }
+      }
+
+      async function analyzeSingleUrl(rawUrl) {
+        singleError.hidden = true;
+        analyzeBtn.disabled = true;
+        analyzeBtn.textContent = "Analyzing...";
+
+        try {
+          const res = await fetch("/api/analyze", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ url: rawUrl }),
+          });
+          const payload = await res.json();
+          if (!res.ok) {
+            throw new Error(payload.detail || "Unable to analyze URL.");
+          }
+          renderSingleResult(payload);
+          addToHistory(payload);
+        } catch (err) {
+          singleResultArea.hidden = true;
+          singleError.textContent = err.message || "Request failed.";
+          singleError.hidden = false;
+        } finally {
+          analyzeBtn.disabled = false;
+          analyzeBtn.textContent = "Analyze URL";
+        }
+      }
+
+      singleForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const val = urlInput.value.trim();
+        if (!val) {
+          singleError.textContent = "Please enter a URL to analyze.";
+          singleError.hidden = false;
+          urlInput.focus();
+          return;
+        }
+        analyzeSingleUrl(val);
+      });
+
+      clearUrlBtn.addEventListener("click", () => {
+        urlInput.value = "";
+        singleError.hidden = true;
+        urlInput.focus();
+      });
+
+      clearHistoryBtn.addEventListener("click", () => {
+        scanHistory.length = 0;
+        renderHistory();
+      });
+
+      for (const chip of document.querySelectorAll(".preset-chip")) {
+        chip.addEventListener("click", () => {
+          const targetUrl = chip.getAttribute("data-url");
+          urlInput.value = targetUrl;
+          analyzeSingleUrl(targetUrl);
+        });
+      }
+
+      // Batch Scanner logic
+      function updateBatchCount() {
+        const lines = batchInput.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        batchCountLabel.textContent = `${lines.length} URL${lines.length === 1 ? "" : "s"} entered (max 50)`;
+      }
+
+      batchInput.addEventListener("input", updateBatchCount);
+
+      loadSampleBatchBtn.addEventListener("click", () => {
+        batchInput.value = [
+          "https://www.google.com",
+          "https://github.com/scikit-learn/scikit-learn",
+          "http://paypal-verify.sec-update.xyz/login",
+          "http://192.168.1.45:8080/update/payload.exe",
+          "https://bit.ly/3x9kSample",
+        ].join("\n");
+        updateBatchCount();
+      });
+
+      runBatchBtn.addEventListener("click", async () => {
+        batchError.hidden = true;
+        const urls = batchInput.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        if (urls.length === 0) {
+          batchError.textContent = "Enter at least one URL to scan.";
+          batchError.hidden = false;
+          return;
+        }
+        if (urls.length > 50) {
+          batchError.textContent = "Please limit batch scans to 50 URLs at a time.";
+          batchError.hidden = false;
+          return;
+        }
+
+        runBatchBtn.disabled = true;
+        runBatchBtn.textContent = "Scanning...";
+
+        try {
+          const res = await fetch("/api/analyze-batch", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ urls }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            throw new Error(data.detail || "Batch scan failed.");
+          }
+
+          lastBatchItems = data.items;
+          const s = data.summary;
+          batchKpis.innerHTML = [
+            { label: "Total Scanned", num: s.total },
+            { label: "Low Risk", num: s.low },
+            { label: "Medium Risk", num: s.medium },
+            { label: "High Risk", num: s.high },
+            { label: "Invalid / Errors", num: s.errors },
+          ].map(k => `
+            <div class="kpi-card">
+              <div class="kpi-label">${escapeHtml(k.label)}</div>
+              <div class="kpi-num">${k.num}</div>
+            </div>
+          `).join("");
+
+          batchTbody.innerHTML = data.items.map((entry, idx) => {
+            if (!entry.ok) {
+              return `
+                <tr>
+                  <td style="font-family: var(--font-mono);">${escapeHtml(entry.url)}</td>
+                  <td><span class="badge badge-high">ERROR</span></td>
+                  <td>--</td>
+                  <td>--</td>
+                  <td colspan="2" style="color: var(--high-text);">${escapeHtml(entry.error)}</td>
+                </tr>
+              `;
+            }
+            const r = entry.result;
+            const riskLower = r.riskLevel.toLowerCase();
+            return `
+              <tr>
+                <td style="font-family: var(--font-mono); max-width: 300px; word-break: break-all;">${escapeHtml(r.url)}</td>
+                <td><span class="badge badge-${escapeHtml(riskLower)}">${escapeHtml(r.verdict)}</span></td>
+                <td>${escapeHtml(r.riskLevel)}</td>
+                <td style="font-family: var(--font-mono);">${r.confidence.toFixed(2)}%</td>
+                <td style="font-family: var(--font-mono);">${escapeHtml(r.registeredDomain || "(none)")}</td>
+                <td>
+                  <button type="button" class="btn btn-secondary btn-sm" data-inspect-batch="${idx}">Inspect</button>
+                </td>
+              </tr>
+            `;
+          }).join("");
+
+          for (const btn of batchTbody.querySelectorAll("[data-inspect-batch]")) {
+            btn.addEventListener("click", () => {
+              const idx = Number(btn.getAttribute("data-inspect-batch"));
+              const entry = lastBatchItems[idx];
+              if (entry && entry.ok) {
+                urlInput.value = entry.result.url;
+                renderSingleResult(entry.result);
+                addToHistory(entry.result);
+                activateTab(tabs[0].btn);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }
+            });
+          }
+
+          batchResultsArea.hidden = false;
+          exportCsvBtn.hidden = false;
+        } catch (err) {
+          batchError.textContent = err.message || "Batch scan failed.";
+          batchError.hidden = false;
+        } finally {
+          runBatchBtn.disabled = false;
+          runBatchBtn.textContent = "Scan Batch";
+        }
+      });
+
+      exportCsvBtn.addEventListener("click", () => {
+        if (!lastBatchItems.length) return;
+        const rows = [["url", "status", "verdict", "risk_level", "confidence_pct", "registered_domain", "error"]];
+        for (const entry of lastBatchItems) {
+          if (entry.ok) {
+            const r = entry.result;
+            rows.push([r.url, "ok", r.verdict, r.riskLevel, String(r.confidence), r.registeredDomain, ""]);
+          } else {
+            rows.push([entry.url, "error", "", "", "", "", entry.error]);
+          }
+        }
+        const csv = rows.map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "sus_link_detector_batch_results.csv";
+        link.click();
+        URL.revokeObjectURL(link.href);
+      });
+
+      loadModelInfo();
+    })();
+  </script>
+</body>
+</html>
